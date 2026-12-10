@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>التحقق من الشهادات | KMB Academy</title>
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Montserrat:wght@600;800&family=Aref+Ruqaa:wght@700&display=swap">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #F2F5F9; font-family: Cairo, Tahoma, sans-serif; color: #1F2A3C; display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; }
+main { width: 100%; max-width: 520px; background: #fff; border-radius: 16px; padding: 28px 24px; box-shadow: 0 6px 24px rgba(11,37,69,.1); }
+.brand { display: flex; align-items: center; justify-content: center; gap: 10px; direction: ltr; margin-bottom: 14px; }
+.brand b { font: 800 26px Montserrat, Arial, sans-serif; color: #0B2545; display: block; line-height: 1; }
+.brand i { font: normal 600 9px Montserrat, Arial, sans-serif; letter-spacing: 5px; color: #0E7C3E; display: block; margin-top: 3px; }
+h1 { font-size: 22px; text-align: center; margin: 0 0 18px; color: #0B2545; }
+form { display: flex; gap: 8px; }
+label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+input { flex: 1; min-width: 0; font: 600 16px Cairo, sans-serif; padding: 11px 12px; border: 1px solid #C9D2DE; border-radius: 8px; direction: ltr; text-align: center; }
+button { font: 700 16px Cairo, sans-serif; padding: 11px 20px; border: 0; border-radius: 8px; background: #0B2545; color: #fff; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid #D4A23A; outline-offset: 2px; }
+#result { margin-top: 20px; }
+.ok, .bad { border-radius: 12px; padding: 18px; }
+.ok { background: #E8F6EE; border: 2px solid #12A150; }
+.bad { background: #FDEDED; border: 2px solid #C0392B; }
+.ok h2, .bad h2 { margin: 0 0 10px; font-size: 19px; }
+.ok h2 { color: #0E7C3E; } .bad h2 { color: #A93226; }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+dt { color: #56627A; } dd { margin: 0; font-weight: 700; }
+.ok a { display: inline-block; margin-top: 14px; color: #0B2545; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><svg width="44" height="44" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="#0B2545"/><rect x="22" y="66" width="22" height="30" rx="5" fill="#12A150"/><rect x="49" y="46" width="22" height="50" rx="5" fill="#12A150"/><rect x="76" y="24" width="22" height="72" rx="5" fill="#D4A23A"/></svg><span><b>KMB</b><i>ACADEMY</i></span></div>
+<h1>التحقق من صحة الشهادة</h1>
+<form id="f"><label for="sid">رقم الشهادة</label><input id="sid" placeholder="KB-2026-XXXX" autocomplete="off"><button type="submit">تحقق</button></form>
+<div id="result" role="status" aria-live="polite"></div>
+</main>
+<script>
+const API = "https://script.google.com/macros/s/AKfycbyasXAMzxWum2n4mRrDypisoejM3nOlf2xhJdg2NBbWSacbxo685Kp5g5QNDCNj-ZAwdQ/exec";
+const LEVEL_NAMES = { 1: 'المستوى الأول (Excel Beginner)', 2: 'المستوى الثاني (Excel Intermediate)', 3: 'المستوى الثالث (Excel Advanced)' };
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function check(id) {
+  const out = document.getElementById('result');
+  id = id.trim().toUpperCase();
+  if (!id) { out.innerHTML = ''; return; }
+  out.textContent = 'جارٍ التحقق…';
+  try {
+    const d = await (await fetch(API + '?action=get_certificate&id=' + encodeURIComponent(id))).json();
+    out.innerHTML = d.ok
+      ? `<div class="ok"><h2>✅ شهادة موثقة وصادرة من KMB Academy</h2><dl><dt>اسم المتدرب</dt><dd>${esc(d.name)}</dd><dt>المستوى</dt><dd>${esc(LEVEL_NAMES[d.level] || d.level)}</dd><dt>الدورة</dt><dd>دورة Microsoft Excel العملية</dd><dt>تاريخ الإصدار</dt><dd>${esc(d.date)}</dd><dt>رقم الشهادة</dt><dd dir="ltr">${esc(d.serial)}</dd></dl><a href="certificate.html?id=${encodeURIComponent(d.serial)}">عرض الشهادة</a></div>`
+      : `<div class="bad"><h2>❌ لا توجد شهادة بهذا الرقم</h2>تأكد من كتابة الرقم كما هو على الشهادة. إن استمرت المشكلة فالشهادة غير صادرة من الأكاديمية.</div>`;
+  } catch (e) { out.textContent = 'تعذر الاتصال الآن، حاول مرة أخرى بعد قليل.'; }
+}
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); check(document.getElementById('sid').value); });
+const q = new URLSearchParams(location.search).get('id');
+if (q) { document.getElementById('sid').value = q; check(q); }
+</script>
+</body>
+</html>

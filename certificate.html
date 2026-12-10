@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شهادة إتمام | KMB Academy</title>
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Montserrat:wght@600;800&display=swap">
+<style>
+:root { --navy:#0B2545; --green:#0E7C3E; --gold:#B8862B; --ink:#1F2A3C; --muted:#56627A; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #E9EDF2; font-family: Cairo, Tahoma, sans-serif; color: var(--ink); }
+.bar { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; padding: 16px; }
+.bar button, .bar a { font: 700 15px Cairo, sans-serif; padding: 10px 20px; border-radius: 8px; border: 0; background: var(--navy); color: #fff; cursor: pointer; text-decoration: none; }
+.bar a { background: #fff; color: var(--navy); border: 1px solid #C9D2DE; }
+.wrap { overflow-x: auto; padding: 0 12px 24px; }
+.cert { width: 297mm; height: 210mm; margin: 0 auto; background: #fff; position: relative; padding: 12mm; box-shadow: 0 6px 24px rgba(11,37,69,.15); }
+.frame { height: 100%; border: 2.5mm solid var(--navy); outline: .6mm solid var(--gold); outline-offset: -4.5mm; padding: 11mm 16mm 9mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.brand { display: flex; align-items: center; gap: 10px; direction: ltr; }
+.brand b { font: 800 30px Montserrat, Arial, sans-serif; color: var(--navy); line-height: 1; display: block; letter-spacing: 1px; }
+.brand i { font: normal 600 10px Montserrat, Arial, sans-serif; letter-spacing: 6px; color: var(--green); display: block; margin-top: 3px; }
+h1 { font-size: 40px; font-weight: 900; color: var(--navy); margin: 7mm 0 1mm; }
+.sub { color: var(--gold); font-weight: 700; font-size: 15px; letter-spacing: 1px; margin: 0; }
+.lead { font-size: 18px; margin: 7mm 0 2mm; color: var(--muted); }
+.name { font-size: 44px; font-weight: 900; color: var(--green); margin: 0; padding: 0 12mm 2mm; border-bottom: .5mm solid var(--gold); min-width: 60%; }
+.body { font-size: 19px; line-height: 1.9; margin: 5mm 0 0; max-width: 220mm; }
+.body strong { color: var(--navy); }
+.foot { margin-top: auto; width: 100%; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 8mm; }
+.col small { display: block; color: var(--muted); font-size: 12.5px; }
+.col div { font-weight: 700; font-size: 16px; color: var(--navy); }
+.sign { display: flex; justify-content: center; border-bottom: .4mm solid var(--ink); margin-bottom: 1mm; }
+.sign img { height: 34mm; width: auto; display: block; margin-bottom: -3mm; }
+.qr { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.qr small { direction: ltr; }
+.msg { max-width: 560px; margin: 60px auto; background: #fff; border-radius: 12px; padding: 30px; text-align: center; font-size: 18px; }
+@page { size: A4 landscape; margin: 0; }
+@media print { body { background: #fff; } .bar { display: none; } .wrap { padding: 0; overflow: visible; } .cert { box-shadow: none; margin: 0; } }
+</style>
+</head>
+<body>
+<div class="bar" id="bar" hidden><button type="button" onclick="window.print()">طباعة / حفظ PDF</button><a id="verifyLink" href="verify.html">التحقق من الشهادة</a></div>
+<div id="msg" class="msg">جارٍ تحميل الشهادة…</div>
+<div class="wrap" id="wrap" hidden>
+<div class="cert"><div class="frame">
+<div class="brand"><svg width="54" height="54" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="#0B2545"/><rect x="22" y="66" width="22" height="30" rx="5" fill="#12A150"/><rect x="49" y="46" width="22" height="50" rx="5" fill="#12A150"/><rect x="76" y="24" width="22" height="72" rx="5" fill="#D4A23A"/></svg><span><b>KMB</b><i>ACADEMY</i></span></div>
+<h1>شهادة إتمام</h1>
+<p class="sub">تعلّم بذكاء، تطوّر باحتراف</p>
+<p class="lead">تشهد KMB Academy | أكاديمية كريم البرديسي بأن</p>
+<p class="name" id="cName"></p>
+<p class="body">قد أتمّ بنجاح <strong id="cLevel"></strong> من <strong>دورة Microsoft Excel العملية</strong>،<br>واجتاز متطلبات المستوى من محاضرات ومشروع واختبار.</p>
+<div class="foot">
+<div class="col"><small>تاريخ الإصدار</small><div id="cDate"></div></div>
+<div class="col"><div class="sign"><img src="signature.png" alt="توقيع كريم محمود برديسي"></div><small>المدرب: كريم محمود برديسي – مدرب معتمد IBCT</small></div>
+<div class="qr"><div id="qrcode"></div><small id="cSerial"></small></div>
+</div>
+</div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const API = "https://script.google.com/macros/s/AKfycbyasXAMzxWum2n4mRrDypisoejM3nOlf2xhJdg2NBbWSacbxo685Kp5g5QNDCNj-ZAwdQ/exec";
+const LEVEL_NAMES = { 1: 'المستوى الأول (Excel Beginner)', 2: 'المستوى الثاني (Excel Intermediate)', 3: 'المستوى الثالث (Excel Advanced)' };
+(async function () {
+  const id = (new URLSearchParams(location.search).get('id') || '').trim();
+  const msg = document.getElementById('msg');
+  if (!id) { msg.textContent = 'رابط الشهادة غير مكتمل: لا يوجد رقم شهادة.'; return; }
+  try {
+    const res = await fetch(API + '?action=get_certificate&id=' + encodeURIComponent(id));
+    const d = await res.json();
+    if (!d.ok) { msg.textContent = 'لا توجد شهادة بهذا الرقم. تأكد من الرابط أو تواصل مع الأكاديمية.'; return; }
+    document.getElementById('cName').textContent = d.name;
+    document.getElementById('cLevel').textContent = LEVEL_NAMES[d.level] || d.level;
+    document.getElementById('cDate').textContent = d.date;
+    document.getElementById('cSerial').textContent = d.serial;
+    const verify = new URL('verify.html?id=' + encodeURIComponent(d.serial), location.href).href;
+    document.getElementById('verifyLink').href = verify;
+    new QRCode(document.getElementById('qrcode'), { text: verify, width: 92, height: 92, colorDark: '#0B2545', colorLight: '#ffffff' });
+    document.title = 'شهادة ' + d.name + ' | KMB Academy';
+    msg.hidden = true; document.getElementById('wrap').hidden = false; document.getElementById('bar').hidden = false;
+  } catch (e) { msg.textContent = 'تعذر تحميل الشهادة الآن، حاول مرة أخرى بعد قليل.'; }
+})();
+</script>
+</body>
+</html>
