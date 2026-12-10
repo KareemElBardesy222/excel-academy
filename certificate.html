@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شهادة إتمام – KMB Academy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root { --navy:#0B2545; --teal:#12A5A0; --teal-soft:#d9f1ef; --ink:#1b2a41; --muted:#5b6b82; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:#e9eef3; font-family:'Cairo', sans-serif; color:var(--ink); }
+  .toolbar { display:flex; gap:10px; justify-content:center; padding:16px 12px 4px; }
+  .toolbar button { font:600 15px 'Cairo',sans-serif; padding:10px 22px; border-radius:8px; border:0; cursor:pointer; background:var(--navy); color:#fff; }
+  .toolbar button:focus-visible { outline:3px solid var(--teal); outline-offset:2px; }
+  .toolbar button[disabled] { opacity:.4; cursor:not-allowed; }
+  #msg { text-align:center; padding:60px 20px; font-size:18px; color:var(--muted); }
+  #msg.err { color:#b3261e; }
+  #stage { margin:12px auto 24px; display:none; }
+
+  /* الورقة: A4 بالعرض */
+  .sheet { width:297mm; height:210mm; background:#fff; position:relative; transform-origin:top right; overflow:hidden; box-shadow:0 6px 28px rgba(11,37,69,.18); }
+  .frame { position:absolute; inset:9mm; border:2.2mm solid var(--navy); }
+  .frame::before { content:""; position:absolute; inset:2.2mm; border:.5mm solid var(--teal); }
+  .band { position:absolute; top:9mm; right:9mm; bottom:9mm; width:16mm; background:var(--teal); }
+  .band::after { content:""; position:absolute; inset:0 0 0 auto; width:2.2mm; background:var(--navy); }
+  .content { position:absolute; inset:20mm 30mm 18mm 44mm; display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .brand { display:flex; align-items:center; gap:4mm; }
+  .brand svg { width:15mm; height:15mm; }
+  .brand b { display:block; font:700 7mm/1 'Cairo'; color:var(--navy); letter-spacing:.4mm; }
+  .brand span { font-size:3.6mm; color:var(--muted); }
+  h1 { font:700 17mm/1.1 'Amiri',serif; color:var(--navy); margin:5mm 0 0; }
+  .lead { font-size:4.6mm; color:var(--muted); margin:4mm 0 0; }
+  .name { font:700 15mm/1.25 'Amiri',serif; color:var(--navy); margin:3mm 0 0; padding:0 8mm 1.5mm; border-bottom:.5mm solid var(--teal); min-width:110mm; }
+  .lead2 { font-size:4.6mm; color:var(--muted); margin:4mm 0 0; }
+  .level { font:700 8mm/1.3 'Cairo'; color:var(--teal); margin:2mm 0 0; }
+  .meta { margin-top:auto; width:100%; display:flex; align-items:flex-end; justify-content:space-between; }
+  .box { width:62mm; font-size:3.6mm; color:var(--muted); }
+  .box strong { display:block; color:var(--ink); font-size:4.4mm; }
+  .sign { text-align:center; }
+  .sign .sig-img { height:17mm; width:auto; display:block; margin:0 auto; }
+  .sign .sig { font:700 9mm/1 'Amiri',serif; color:var(--navy); }
+  .sign .line { border-top:.4mm solid var(--navy); margin-top:1.5mm; padding-top:1.5mm; font-size:3.6mm; color:var(--muted); }
+  .qr { text-align:center; font-size:3.2mm; color:var(--muted); }
+  .qr #qrcode { display:inline-block; padding:1.5mm; background:#fff; border:.4mm solid var(--teal-soft); }
+  .qr #qrcode img, .qr #qrcode canvas { width:24mm !important; height:24mm !important; display:block; }
+
+  @media print {
+    @page { size: A4 landscape; margin:0; }
+    html, body { background:#fff; }
+    .toolbar, #msg { display:none !important; }
+    #stage { margin:0 !important; height:auto !important; }
+    .sheet { transform:none !important; box-shadow:none; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button id="print-btn" onclick="window.print()" disabled>طباعة / حفظ PDF</button>
+</div>
+<div id="msg">جاري تحميل الشهادة…</div>
+
+<div id="stage">
+  <div class="sheet" id="sheet">
+    <div class="frame"></div>
+    <div class="band"></div>
+    <div class="content">
+      <div class="brand">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="#0B2545"/><rect x="22" y="66" width="22" height="30" rx="5" fill="#12A150"/><rect x="49" y="46" width="22" height="50" rx="5" fill="#12A150"/><rect x="76" y="24" width="22" height="72" rx="5" fill="#D4A23A"/></svg>
+        <div><b>KMB ACADEMY</b><span>أكاديمية كريم البرديسي للتدريب والتطوير المهني</span></div>
+      </div>
+      <h1>شهادة إتمام</h1>
+      <p class="lead">تشهد الأكاديمية بأن المتدرب</p>
+      <div class="name" id="c-name"></div>
+      <p class="lead2">قد أتمّ بنجاح</p>
+      <div class="level" id="c-level"></div>
+      <div class="meta">
+        <div class="box"><strong id="c-date"></strong>تاريخ الإصدار<br><span>رقم الشهادة: <strong style="display:inline" id="c-id"></strong></span></div>
+        <div class="sign">
+          <img class="sig-img" src="signature.png" alt="توقيع كريم البرديسي">
+          <div class="line">مؤسس الأكاديمية والمدرّب</div>
+        </div>
+        <div class="qr"><div id="qrcode"></div><div>امسح للتحقق من الشهادة</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbwUb45GcpauTFDQ97Q8WR7y7FuQ1V-DWX5pPrbfNZ3owtMiOOjrgIXX4817poiE_OSoXg/exec";
+const id = (new URLSearchParams(location.search).get('id') || '').trim();
+const msg = document.getElementById('msg');
+const stage = document.getElementById('stage');
+const sheet = document.getElementById('sheet');
+
+function fit() {
+  const w = sheet.offsetWidth;
+  const s = Math.min(1, (window.innerWidth - 24) / w);
+  sheet.style.transform = 'scale(' + s + ')';
+  sheet.style.transformOrigin = 'top right';
+  stage.style.width = (w * s) + 'px';
+  stage.style.height = (sheet.offsetHeight * s) + 'px';
+}
+
+function fail(t) { msg.textContent = t; msg.className = 'err'; }
+
+(async function () {
+  if (!id) { fail('رابط الشهادة غير مكتمل. تأكد أن الرابط يحتوي على رقم الشهادة.'); return; }
+  try {
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'cert_lookup', id }) });
+    const d = await res.json();
+    if (!d.ok) { console.warn('cert_lookup', d); fail(d.reason === 'not_found' ? 'لا توجد شهادة مسجلة بهذا الرقم.' : 'تعذر التحقق من الشهادة الآن، حاول لاحقاً أو تواصل مع الأكاديمية.'); return; }
+    document.getElementById('c-name').textContent = d.name;
+    document.getElementById('c-level').textContent = d.level;
+    document.getElementById('c-date').textContent = d.date;
+    document.getElementById('c-id').textContent = d.id;
+    document.title = 'شهادة – ' + d.name;
+    const verifyUrl = new URL('verify.html', location.href);
+    verifyUrl.search = '?id=' + encodeURIComponent(d.id);
+    new QRCode(document.getElementById('qrcode'), { text: verifyUrl.href, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M });
+    msg.style.display = 'none';
+    stage.style.display = 'block';
+    document.getElementById('print-btn').disabled = false;
+    fit();
+    (document.fonts && document.fonts.ready || Promise.resolve()).then(fit);
+  } catch (e) {
+    fail('تعذر تحميل الشهادة الآن، حاول مرة أخرى.');
+  }
+})();
+window.addEventListener('resize', fit);
+</script>
+</body>
+</html>
