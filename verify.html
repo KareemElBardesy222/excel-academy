@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التحقق من شهادة – KMB Academy</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0B2545; --teal:#12A5A0; --ok:#12804a; --bad:#b3261e; --muted:#5b6b82; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:#eef3f7; font-family:'Cairo',sans-serif; color:#1b2a41; display:flex; align-items:flex-start; justify-content:center; padding:32px 16px; }
+  main { width:100%; max-width:520px; background:#fff; border-top:6px solid var(--navy); border-radius:10px; padding:28px 24px 32px; box-shadow:0 6px 24px rgba(11,37,69,.12); }
+  .brand { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+  .brand svg { width:44px; height:44px; }
+  .brand b { display:block; color:var(--navy); font-size:20px; line-height:1; }
+  .brand span { font-size:13px; color:var(--muted); }
+  h1 { font-size:22px; margin:0 0 6px; color:var(--navy); }
+  p.sub { margin:0 0 18px; color:var(--muted); font-size:15px; }
+  form { display:flex; gap:8px; }
+  input { flex:1; font:600 17px 'Cairo',sans-serif; padding:11px 14px; border:2px solid #c9d4df; border-radius:8px; direction:ltr; text-align:center; }
+  input:focus-visible { outline:3px solid var(--teal); outline-offset:1px; border-color:var(--teal); }
+  button { font:700 16px 'Cairo',sans-serif; padding:11px 22px; border:0; border-radius:8px; background:var(--navy); color:#fff; cursor:pointer; }
+  button:focus-visible { outline:3px solid var(--teal); outline-offset:2px; }
+  #result { margin-top:22px; }
+  .card { border-radius:10px; padding:18px 18px 8px; }
+  .card.ok { background:#e8f6ee; border:1px solid #b6e1c8; }
+  .card.bad { background:#fdecea; border:1px solid #f3c1bc; padding-bottom:18px; }
+  .card h2 { margin:0 0 12px; font-size:19px; }
+  .ok h2 { color:var(--ok); } .bad h2 { color:var(--bad); font-size:17px; margin:0; }
+  dl { margin:0; } .row { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid rgba(11,37,69,.1); }
+  dt { color:var(--muted); font-size:14px; } dd { margin:0; font-weight:700; text-align:left; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="#0B2545"/><rect x="22" y="66" width="22" height="30" rx="5" fill="#12A150"/><rect x="49" y="46" width="22" height="50" rx="5" fill="#12A150"/><rect x="76" y="24" width="22" height="72" rx="5" fill="#D4A23A"/></svg>
+    <div><b>KMB ACADEMY</b><span>أكاديمية كريم البرديسي للتدريب والتطوير المهني</span></div>
+  </div>
+  <h1>التحقق من شهادة</h1>
+  <p class="sub">اكتب رقم الشهادة المطبوع عليها، أو امسح رمز QR.</p>
+  <form id="f">
+    <input id="serial" placeholder="رقم الشهادة" autocomplete="off" inputmode="text" required>
+    <button type="submit" id="go">تحقق</button>
+  </form>
+  <div id="result" aria-live="polite"></div>
+</main>
+<script>
+const API = "https://script.google.com/macros/s/AKfycbwUb45GcpauTFDQ97Q8WR7y7FuQ1V-DWX5pPrbfNZ3owtMiOOjrgIXX4817poiE_OSoXg/exec";
+const input = document.getElementById('serial'), out = document.getElementById('result'), go = document.getElementById('go');
+
+function row(k, v) {
+  const r = document.createElement('div'); r.className = 'row';
+  const dt = document.createElement('dt'); dt.textContent = k;
+  const dd = document.createElement('dd'); dd.textContent = v;
+  r.append(dt, dd); return r;
+}
+function show(kind, title, rows) {
+  out.innerHTML = '';
+  const c = document.createElement('div'); c.className = 'card ' + kind;
+  const h = document.createElement('h2'); h.textContent = title; c.appendChild(h);
+  if (rows) { const dl = document.createElement('dl'); rows.forEach(r => dl.appendChild(row(r[0], r[1]))); c.appendChild(dl); }
+  out.appendChild(c);
+}
+async function check(id) {
+  id = id.trim();
+  if (!id) return;
+  go.disabled = true; out.textContent = 'جاري التحقق…';
+  try {
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'cert_lookup', id }) });
+    const d = await res.json();
+    if (d.ok) show('ok', '✓ الشهادة صحيحة ومسجلة لدينا', [['اسم المتدرب', d.name], ['المستوى', d.level]].concat(Number(d.score) > 0 ? [['نسبة الاختبار النهائي', d.score + '%']] : [], [['تاريخ الإصدار', d.date], ['رقم الشهادة', d.id]]));
+    else if (d.reason === 'not_found') show('bad', 'لا توجد شهادة مسجلة بهذا الرقم. راجع الرقم أو تواصل مع الأكاديمية.');
+    else { console.warn('cert_lookup', d); show('bad', 'تعذر التحقق الآن، حاول لاحقاً أو تواصل مع الأكاديمية.'); }
+  } catch (e) {
+    show('bad', 'تعذر التحقق الآن، حاول مرة أخرى.');
+  } finally { go.disabled = false; }
+}
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); check(input.value); });
+const q = new URLSearchParams(location.search).get('id');
+if (q) { input.value = q; check(q); }
+</script>
+</body>
+</html>
