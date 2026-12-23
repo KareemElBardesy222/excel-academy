@@ -629,6 +629,23 @@
             transition: background 0.2s;
         }
         .dl-link:hover { background: #166534; }
+        .mat-list { display: grid; gap: 14px; text-align: right; }
+        .mat-level { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; }
+        .mat-level h5 { margin: 0 0 8px; font-size: 15px; color: var(--teal); }
+        .mat-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px dashed var(--border-color); }
+        .mat-item:first-of-type { border-top: 0; }
+        .mat-item .mat-title { font-weight: 700; color: var(--text-main); font-size: 14.5px; }
+        .mat-item .mat-desc { display: block; font-weight: 400; color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
+        .mat-btn { border: 0; border-radius: 6px; padding: 9px 16px; background: #15803D; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .mat-btn:hover { background: #166534; }
+        .mat-btn[disabled] { background: #94A3B8; cursor: not-allowed; }
+        .mat-note { color: var(--text-muted); font-size: 13.5px; margin: 0; }
+        .live-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 640px; margin: 26px auto 0; }
+        .live-stats[hidden] { display: none; }
+        .ls-item { background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.22); border-radius: 12px; padding: 14px 8px; text-align: center; }
+        .ls-item b { display: block; font-size: 30px; line-height: 1.2; color: #5EEAD4; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .ls-item span { display: block; margin-top: 4px; font-size: 13px; color: #E2E8F0; }
+        @media (max-width: 520px) { .live-stats { gap: 8px; } .ls-item b { font-size: 24px; } .ls-item span { font-size: 11.5px; } }
 
         .sync-bar {
             background: var(--input-bg);
@@ -969,6 +986,11 @@
             <li>حضوري بأكاديمية العبقري بالعدوة أو أونلاين</li>
             <li>شهادة بعد إتمام الدورة أو كل مستوى</li>
         </ul>
+        <div class="live-stats" id="live-stats" hidden>
+            <div class="ls-item"><b data-stat="training">0</b><span>طلاب يتدربون الآن</span></div>
+            <div class="ls-item"><b data-stat="finished">0</b><span>طلاب أنهوا التدريب</span></div>
+            <div class="ls-item"><b data-stat="visits">0</b><span>زيارات المنصة</span></div>
+        </div>
     </section>
 
     <div class="container">
@@ -1194,8 +1216,8 @@
 
                 <div class="downloads-area">
                     <h4 style="margin-top: 0; color: var(--teal);">📁 ملفات التدريب والتطبيقات العملية</h4>
-                    <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 14px;">قم بتحميل شيتات التدريب الخاصة بالكورس للتطبيق العملي مع كل محاضرة.</p>
-                    <a id="materials-download-link" href="#" target="_blank" class="dl-link">⬇️ تحميل ملفات التطبيق العملي</a>
+                    <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 14px;">حمّل ملفات التدريب والتطبيق العملي الخاصة بكل مستوى، والتحميل يبدأ مباشرة على جهازك.</p>
+                    <div id="materials-list" class="mat-list"><p class="mat-note">جاري تحميل الملفات…</p></div>
                 </div>
 
                 <div class="flash-area">
@@ -1727,7 +1749,7 @@
             completedLessons = saved.filter(id => courseLessons.some(l => l.id === id && !l.locked));
             localStorage.setItem('completed_lessons', JSON.stringify(completedLessons));
 
-            document.getElementById('materials-download-link').href = courseMaterialsUrl || '#';
+            loadMaterials();
             document.getElementById('subscriber-welcome').textContent = `مرحباً بك: ${currentSubscriberEmail}`;
             document.getElementById('sync-status-text').textContent = '';
             currentLessonIndex = Math.max(0, courseLessons.findIndex(l => !l.locked));
@@ -2022,6 +2044,111 @@
         renderFlash();
 
         renderReviews();
+
+        // ===== ملفات التدريب والتطبيق العملي: تحميل مباشر لكل مستوى بدون توجيه لدرايف =====
+        async function loadMaterials() {
+            const box = document.getElementById('materials-list');
+            if (!box) return;
+            box.innerHTML = '<p class="mat-note">جاري تحميل الملفات…</p>';
+            try {
+                const data = await api({ action: 'get_materials', token: sessionToken });
+                if (!data || !data.ok) { box.innerHTML = '<p class="mat-note">سيتم إتاحة ملفات التطبيق العملي هنا قريباً.</p>'; return; }
+                const items = data.items || [];
+                if (!items.length) { box.innerHTML = '<p class="mat-note">لم تُضف ملفات لمستوياتك بعد.</p>'; return; }
+                const levels = {};
+                items.forEach(it => { (levels[it.level] = levels[it.level] || []).push(it); });
+                box.innerHTML = '';
+                Object.keys(levels).sort().forEach(lv => {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'mat-level';
+                    const h = document.createElement('h5');
+                    h.textContent = LEVEL_NAMES[lv] || ('المستوى ' + lv);
+                    wrap.appendChild(h);
+                    levels[lv].forEach(it => {
+                        const row = document.createElement('div');
+                        row.className = 'mat-item';
+                        const t = document.createElement('div');
+                        t.className = 'mat-title';
+                        t.textContent = it.title || 'ملفات المستوى';
+                        if (it.description) { const d = document.createElement('span'); d.className = 'mat-desc'; d.textContent = it.description; t.appendChild(d); }
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'mat-btn';
+                        if (it.locked) {
+                            b.disabled = true;
+                            b.textContent = it.lock === 'pending' ? '⏳ بعد نتيجة اختبار المستوى السابق' : '🔒 تواصل مع المدرب';
+                        } else {
+                            b.textContent = '⬇️ تحميل';
+                            b.onclick = () => downloadMaterial(it.id, b);
+                        }
+                        row.appendChild(t); row.appendChild(b);
+                        wrap.appendChild(row);
+                    });
+                    box.appendChild(wrap);
+                });
+            } catch (err) {
+                box.innerHTML = '<p class="mat-note">تعذر تحميل قائمة الملفات، جرّب لاحقاً.</p>';
+            }
+        }
+
+        async function downloadMaterial(id, btn) {
+            const old = btn.textContent;
+            btn.disabled = true; btn.textContent = 'جاري التحميل…';
+            try {
+                const data = await api({ action: 'download_material', token: sessionToken, id: id });
+                if (!data || !data.ok) {
+                    const msg = { too_big: 'الملف كبير على التحميل المباشر، تواصل مع المدرب.', too_many: 'حاولت تحميل ملفات كثيرة، جرّب بعد ساعة.', bad_token: 'انتهت الجلسة، سجّل الدخول من جديد.' }[data && data.reason] || 'تعذر تحميل الملف، جرّب مرة أخرى أو تواصل مع المدرب.';
+                    alert(msg);
+                    return;
+                }
+                const bin = atob(data.data);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const blob = new Blob([bytes], { type: data.mime || 'application/octet-stream' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = data.name || 'file';
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 30000);
+            } catch (err) {
+                alert('تعذر تحميل الملف، تأكد من الاتصال وجرّب مرة أخرى.');
+            } finally {
+                btn.disabled = false; btn.textContent = old;
+            }
+        }
+
+        // ===== أرقام المنصة (يتدربون الآن / أنهوا التدريب / الزيارات) =====
+        function showLiveStats(st) {
+            const box = document.getElementById('live-stats');
+            if (!box || !st) return;
+            box.hidden = false;
+            const fin = Number(st.finished) || 0;
+            const line = [...document.querySelectorAll('.trust-strip li')].find(li => li.textContent.indexOf('أنهى') === 0);
+            if (line && fin > 0) line.textContent = fin === 1 ? 'أنهى متدرب واحد التدريب حتى الآن' : 'أنهى ' + fin + (fin <= 10 ? ' متدربين' : ' متدرباً') + ' التدريب حتى الآن';
+            box.querySelectorAll('[data-stat]').forEach(el => {
+                const target = Number(st[el.dataset.stat]) || 0;
+                const t0 = performance.now(), dur = 1200;
+                const tick = now => {
+                    const k = Math.min(1, (now - t0) / dur);
+                    el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))).toLocaleString('en-US');
+                    if (k < 1) requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+            });
+        }
+        (async function initLiveStats() {
+            try {
+                // الزيارة تُحسب مرة واحدة لكل متصفح كل يوم
+                const day = new Date().toISOString().slice(0, 10);
+                let counted = false;
+                try { counted = localStorage.getItem('kmb_visit_day') === day; } catch (e) {}
+                const data = await api({ action: counted ? 'site_stats' : 'track_visit' });
+                if (data && data.ok && data.stats) {
+                    if (!counted) { try { localStorage.setItem('kmb_visit_day', day); } catch (e) {} }
+                    showLiveStats(data.stats);
+                }
+            } catch (err) { /* الأرقام اختيارية، تبقى مخفية لو تعذر الجلب */ }
+        })();
     </script>
 </body>
 </html>
