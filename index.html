@@ -2137,17 +2137,25 @@
             try {
                 const data = await api({ action: 'download_material', token: sessionToken, id: id });
                 if (!data || !data.ok) {
-                    const msg = { too_big: 'الملف كبير على التحميل المباشر، تواصل مع المدرب.', too_many: 'حاولت تحميل ملفات كثيرة، جرّب بعد ساعة.', bad_token: 'انتهت الجلسة، سجّل الدخول من جديد.' }[data && data.reason] || 'تعذر تحميل الملف، جرّب مرة أخرى أو تواصل مع المدرب.';
+                    const msg = { read_failed: 'تعذر قراءة الملفات من الدرايف، تواصل مع المدرب.', empty_file: 'الملف فارغ، تواصل مع المدرب.', too_big: 'الملف كبير على التحميل المباشر، تواصل مع المدرب.', too_many: 'حاولت تحميل ملفات كثيرة، جرّب بعد ساعة.', bad_token: 'انتهت الجلسة، سجّل الدخول من جديد.' }[data && data.reason] || 'تعذر تحميل الملف، جرّب مرة أخرى أو تواصل مع المدرب.';
                     alert(msg);
                     return;
                 }
                 const bin = atob(data.data);
                 const bytes = new Uint8Array(bin.length);
                 for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                const blob = new Blob([bytes], { type: data.mime || 'application/octet-stream' });
+                if (data.size && bytes.length !== data.size) { alert('الملف وصل ناقص، جرّب مرة أخرى.'); return; }
+                const mime = data.mime || 'application/octet-stream';
+                // الاسم والامتداد: لو الامتداد ناقص نكمله من نوع الملف
+                let fname = String(data.name || '').trim();
+                if (!/\.[A-Za-z0-9]{2,5}$/.test(fname)) {
+                    const ext = /zip/i.test(mime) ? '.zip' : (/spreadsheetml/i.test(mime) ? '.xlsx' : (/pdf/i.test(mime) ? '.pdf' : ''));
+                    fname = (fname || 'training-files') + ext;
+                }
+                const blob = new Blob([bytes], { type: mime });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
-                a.href = url; a.download = data.name || 'file';
+                a.href = url; a.download = fname;
                 document.body.appendChild(a); a.click(); a.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 30000);
             } catch (err) {
