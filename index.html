@@ -986,7 +986,6 @@
             <a class="hero-btn hero-btn-ghost" href="https://wa.me/201145970140?text=مرحباً%20أستاذ%20كريم،%20أرغب%20في%20معرفة%20أسعار%20الدورات" target="_blank" rel="noopener">اسأل عن الأسعار على واتساب</a>
         </div>
         <ul class="trust-strip">
-            <li>أنهى 3 متدربين التدريب حتى الآن</li>
             <li>حضوري بأكاديمية العبقري بالعدوة أو أونلاين</li>
             <li>شهادة بعد إتمام الدورة أو كل مستوى</li>
         </ul>
@@ -1344,7 +1343,7 @@
 
         <div id="reviews">
             <h2 class="section-title">آراء وتقييمات المتدربين</h2>
-            <p class="proof-note">أنهى 3 متدربين التدريب حتى الآن، حضورياً وأونلاين، وتظهر تقييماتهم هنا.</p>
+            <p class="proof-note">آراء المتدربين في الدورة، حضورياً وأونلاين.</p>
             <div id="reviews-container" class="reviews-grid">
                 <div class="no-reviews-msg">لا توجد تقييمات بعد.</div>
             </div>
@@ -2168,7 +2167,8 @@
         // ===== أرقام المنصة (يتدربون الآن / أنهوا التدريب / الزيارات) =====
         function showLiveStats(st) {
             const box = document.getElementById('live-stats');
-            if (!box || !st) return;
+            const SHOW_LIVE_STATS = false; // خليها true لما الأرقام تكبر
+            if (!SHOW_LIVE_STATS || !box || !st) return;
             box.hidden = false;
             const fin = Number(st.finished) || 0;
             const line = [...document.querySelectorAll('.trust-strip li')].find(li => li.textContent.indexOf('أنهى') === 0);
