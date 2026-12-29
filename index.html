@@ -2056,7 +2056,28 @@
             box.innerHTML = '<p class="mat-note">جاري تحميل الملفات…</p>';
             try {
                 const data = await api({ action: 'get_materials', token: sessionToken });
-                if (!data || !data.ok || !Array.isArray(data.levels)) { box.innerHTML = '<p class="mat-note">سيتم إتاحة ملفات التطبيق العملي هنا قريباً.</p>'; return; }
+                let levelsList = data && data.levels;
+                // توافق مع نسخة Extras القديمة اللي كانت بترجع items فقط
+                if (data && data.ok && !Array.isArray(levelsList) && Array.isArray(data.items)) {
+                    const by = {};
+                    data.items.forEach(it => { (by[it.level] = by[it.level] || []).push(it); });
+                    levelsList = Object.keys(by).sort().map(lv => {
+                        const its = by[lv], locked = its.every(i => i.locked);
+                        return { level: Number(lv), state: locked ? (its[0].lock || 'pending') : 'done', count: its.length, items: locked ? [] : its };
+                    });
+                    const opened = levelsList.filter(l => l.state === 'done');
+                    if (opened.length) opened[opened.length - 1].state = 'current';
+                }
+                if (!data || !data.ok || !Array.isArray(levelsList)) {
+                    const code = !data ? 'no_response' : (data.reason || data.error || 'no_levels');
+                    const note = { bad_token: 'انتهت جلستك، سجّل الدخول من جديد.', 'Unknown action': 'ملفات التطبيق العملي غير متاحة الآن، تواصل مع المدرب.' }[code] || 'ملفات التطبيق العملي غير متاحة الآن، تواصل مع المدرب.';
+                    box.innerHTML = '';
+                    const p = document.createElement('p'); p.className = 'mat-note'; p.textContent = note;
+                    const sm = document.createElement('small'); sm.style.cssText = 'display:block;margin-top:6px;color:#94A3B8;direction:ltr;text-align:left'; sm.textContent = 'code: ' + code;
+                    box.appendChild(p); box.appendChild(sm);
+                    return;
+                }
+                data.levels = levelsList;
                 const badge = {
                     current: ['🟢 المستوى الحالي', 'مفتوح لك الآن'],
                     done: ['✓ مستوى سابق', 'متاح للمراجعة'],
