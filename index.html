@@ -1217,7 +1217,9 @@
                     <div id="playlist-container" class="playlist-stack"></div>
                 </div>
 
-                <div class="downloads-area">
+                <div id="board" style="display:none; margin:16px 0; padding:16px; border:1px solid var(--border-color); border-radius:12px; text-align:center;"></div>
+
+<div class="downloads-area">
                     <h4 style="margin-top: 0; color: var(--teal);">📁 ملفات التدريب والتطبيقات العملية</h4>
                     <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 14px;">حمّل ملفات التدريب والتطبيق العملي الخاصة بكل مستوى، والتحميل يبدأ مباشرة على جهازك.</p>
                     <div id="materials-list" class="mat-list"><p class="mat-note">جاري تحميل الملفات…</p></div>
@@ -1500,7 +1502,29 @@
             return ls.length > 0 && ls.every(l => !l.locked && l.hasVideo && completedLessons.includes(l.id));
         }
         const LOCK_TEXT = { sub: '🔒 مغلق', pending: '⏳ بعد نتيجة الاختبار', fail: 'تواصل مع المدرب' };
+        let submittedKeys = [];
+        const assessKey = a => a.type === 'final' ? 'final' : String(a.level);
+        const isSubmitted = a => a.type !== 'exam' && submittedKeys.includes(assessKey(a));
+
+        async function loadBoard() {
+            const box = document.getElementById('board');
+            try {
+                const d = await api({ action: 'get_board', token: sessionToken });
+                if (!d.ok) { box.style.display = 'none'; return; }
+                submittedKeys = d.submitted || [];
+                const station = (icon, name, on, note) => `<div style="flex:1; min-width:110px; opacity:${on ? 1 : 0.45}"><div style="font-size:38px; filter:${on ? 'none' : 'grayscale(1)'}">${icon}</div><b>${name}</b><div style="font-size:12.5px">${note}</div></div>`;
+                const icons = ['🥉', '🥈', '💎'], names = ['برونزية', 'فضية', 'ماسية'];
+                box.innerHTML = '<h4 style="margin-top:0; color:var(--teal)">🗺️ لوحة الإنجازات</h4><div style="display:flex; flex-wrap:wrap; gap:8px">' +
+                    d.levels.map((l, i) => station(icons[i], names[i], l.earned, !l.subscribed ? '🔒 خارج اشتراكك' : (l.earned ? '✅ حققتها' : l.pct + '%'))).join('') +
+                    station('🥇', 'ذهبية', d.gold, d.gold ? '✅ حققتها' : 'الاختبار النهائي') +
+                    `</div><p>من اشتراكك: <b>${d.minePct}%</b> <progress max="100" value="${d.minePct}"></progress><br>من الدورة كلها: <b>${d.coursePct}%</b> <progress max="100" value="${d.coursePct}"></progress></p>`;
+                box.style.display = 'block';
+                renderCoursePlaylist();
+            } catch (err) { box.style.display = 'none'; }
+        }
+
         function assessStatus(a) {
+            if (a.state === 'open' && isSubmitted(a)) return 'تم التسليم ✓';
             const m = { locked_sub: '🔒 مغلق', locked_pending: '⏳ بعد نتيجة الاختبار', locked_fail: 'تواصل مع المدرب', locked_lectures: '🔒 بعد المحاضرات',
                 locked_project_pending: '⏳ بعد تقييم المشروع', locked_project_fail: 'تواصل مع المدرب', locked_exam: '🔒 بعد اختبار المستوى', open: 'متاح' };
             if (a.state === 'graded') return (a.passed ? '✅ ناجح' : 'تواصل مع المدرب') + ' (' + a.score + '%)';
@@ -1560,7 +1584,7 @@
             if (a.state === 'open') {
                 const lbl = a.type === 'project' ? 'افتح فورم المشروع' : (a.type === 'final' ? 'ابدأ الاختبار النهائي' : 'ابدأ الاختبار');
                 const hint = a.type === 'project' ? '<p>في الفورم ستجد المطلوب بالتفصيل، وفي نهايته مكان رفع ملف مشروعك. استخدم نفس البريد المسجل به في المنصة.</p>' : '<p>لك محاولة واحدة، ولا يمكن إعادة الاختبار إلا بقرار المدرب.</p>';
-                body = hint + (a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${lbl}</a>` : '<p>سيُضاف الرابط قريباً.</p>');
+                body = (isSubmitted(a) ? '<p><b>تم التسليم ✓ في انتظار التصحيح</b></p>' : '') + hint + (a.url ? `<a href="${esc(a.url.replace('=EMAIL', '=' + encodeURIComponent(currentSubscriberEmail)))}" target="_blank" rel="noopener">${lbl}</a>` : '<p>سيُضاف الرابط قريباً.</p>');
             } else {
                 body = `<p><b>${esc(assessStatus(a))}</b></p>`;
             }
@@ -1671,7 +1695,7 @@
                         : 'تعذر حفظ التقدم الآن، حاول لاحقاً.';
                     return;
                 }
-                if (Array.isArray(data.assessments)) { courseAssessments = data.assessments; renderCoursePlaylist(); }
+                if (Array.isArray(data.assessments)) { courseAssessments = data.assessments; renderCoursePlaylist(); loadBoard(); }
                 statusEl.textContent = data.sent ? '📧 تم حفظ تقدمك وإرسال ملخص إلى بريدك' : '✅ تم حفظ تقدمك';
             } catch (err) {
                 statusEl.textContent = 'تعذر حفظ التقدم الآن، وسيُحفظ مع الدرس القادم.';
@@ -1752,7 +1776,9 @@
             completedLessons = saved.filter(id => courseLessons.some(l => l.id === id && !l.locked));
             localStorage.setItem('completed_lessons', JSON.stringify(completedLessons));
 
-            loadMaterials();
+            submittedKeys = [];
+                loadBoard();
+                loadMaterials();
             document.getElementById('subscriber-welcome').textContent = `مرحباً بك: ${currentSubscriberEmail}`;
             document.getElementById('sync-status-text').textContent = '';
             currentLessonIndex = Math.max(0, courseLessons.findIndex(l => !l.locked));
